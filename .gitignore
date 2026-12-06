@@ -57,6 +57,7 @@ CLAUDE.md
 *.tmp
 *.temp
 .nyc_output
+.cache/
 .tmp/
 
 # Database files
