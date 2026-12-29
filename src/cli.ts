@@ -22,7 +22,10 @@ const NO_PUBLISH_CODE = 0;
 const NEEDS_PUBLISH_CODE = 1;
 const ERROR_CODE = 2;
 
-const __dirname = path.dirname(typeof __filename !== 'undefined' ? __filename : url.fileURLToPath(import.meta.url));
+// `node -e`, `node -p` and stdin scripts define require and __filename as globals, so a typeof check alone
+// sends the ESM build down the CJS branch there; only the CJS build has module-scoped bindings that differ from the globals.
+const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
+const isCJS = typeof require !== 'undefined' && require !== global.require;
 
 function getVersion(): string {
   const packagePath = path.join(__dirname, '..', '..', 'package.json');
@@ -136,7 +139,7 @@ export default async function cli(argv: string[]): Promise<void> {
     // npm-package-arg). require() cannot load this ESM sibling below Node 20.19 (require(esm)), so
     // the ESM half needs a real dynamic import; the CJS half's sibling is genuine CommonJS, so a
     // plain synchronous require is used there instead.
-    const needsPublishModule = typeof require === 'undefined' ? await import('./needs-publish.js') : require('./needs-publish.js');
+    const needsPublishModule = isCJS ? require('./needs-publish.js') : await import('./needs-publish.js');
     const { needsPublish } = needsPublishModule;
     const result = (await needsPublish(needsPublishOptions)) as NeedsPublishResult;
 
