@@ -5,6 +5,8 @@ import fs from 'fs';
 import { needsPublish } from 'npm-needs-publish';
 import path from 'path';
 import semver from 'semver';
+import { untar } from '../../src/lib/untar.ts';
+import { mkdirpSync } from '../lib/fs-compat.ts';
 import { cleanupTempDir, createTempDir } from '../lib/test-helpers.ts';
 
 const PACKAGES = ['parser-multipart'];
@@ -19,13 +21,19 @@ function addTests(packageName: string) {
 
     before(async () => {
       tempDir = createTempDir('needs-publish-integration-');
-      fs.writeFileSync(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'needs-publish-integration', version: '1.0.0', private: true }));
-      const env = { ...process.env };
-      delete env.npm_config_allow_scripts;
+      // Old npm rewrites the package.json of an installed package, so unpack the published tarball instead.
       await new Promise<void>((resolve, reject) => {
-        spawn('npm', ['install', '--ignore-scripts', '--no-save', '--no-package-lock', '--no-audit', '--no-fund', `${packageName}@latest`], { cwd: tempDir, env, encoding: 'utf8' }, (err) => (err ? reject(err) : resolve()));
+        spawn('npm', ['pack', `${packageName}@latest`], { cwd: tempDir, encoding: 'utf8' }, (err) => (err ? reject(err) : resolve()));
       });
-      dest = path.join(tempDir, 'node_modules', packageName);
+      const tarball = fs.readdirSync(tempDir).filter((entry) => entry.slice(-4) === '.tgz')[0];
+      const files = await new Promise<Record<string, Buffer>>((resolve, reject) => {
+        untar(fs.readFileSync(path.join(tempDir, tarball)), (err, result) => (err ? reject(err) : resolve(result as Record<string, Buffer>)));
+      });
+      for (const name in files) {
+        mkdirpSync(path.dirname(path.join(tempDir, name)));
+        fs.writeFileSync(path.join(tempDir, name), files[name]);
+      }
+      dest = path.join(tempDir, 'package');
       originalPackageJson = fs.readFileSync(path.join(dest, 'package.json'), 'utf8');
       const pkg = JSON.parse(originalPackageJson);
       contentPath = path.join(dest, pkg.main);

@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { comparePackageFiles, comparePackageJson, extractPackageJson, hashBuffer } from './comparators/index.ts';
-import { npmPack } from './lib/npmPack.ts';
+import { npmPack } from './lib/npm-pack.ts';
 import { fetchPackument, fetchTarball, type Packument, resolveRegistry } from './lib/registry.ts';
 import type { ChangeDetail, NeedsPublishOptions, NeedsPublishResult, PackageJson } from './types.ts';
 

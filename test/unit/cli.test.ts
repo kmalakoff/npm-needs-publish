@@ -6,7 +6,7 @@ import assert from 'assert';
 import fs from 'fs';
 import isVersion from 'is-version';
 import path from 'path';
-import getLines from '../lib/getLines.ts';
+import getLines from '../lib/get-lines.ts';
 import { cleanupTempDir, createTempDir, getCliPath, runCommand } from '../lib/test-helpers.ts';
 
 describe('CLI', () => {
